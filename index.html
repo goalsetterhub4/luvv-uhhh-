@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Universe ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Deep Space Galaxy Gradient Background (Very subtle so text stays clear) */
+            background: radial-gradient(circle at center, #0a020b 0%, #020005 60%, #000000 100%);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #galaxyCanvas {
+            z-index: 1; /* Background layer */
+        }
+
+        #heartCanvas {
+            z-index: 2; /* Foreground text heart layer */
+        }
+
+        .interaction-overlay {
+            position: absolute;
+            bottom: 40px;
+            color: #ff4a76;
+            font-family: monospace;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            z-index: 10;
+            pointer-events: none;
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.2; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="trend-audio" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <canvas id="galaxyCanvas"></canvas>
+    
+    <canvas id="heartCanvas"></canvas>
+    
+    <div class="interaction-overlay">❤️ Tap Anywhere For Sound ❤️</div>
+
+    <script>
+        // --- GALAXY BACKGROUND ENGINE ---
+        const galaxyCanvas = document.getElementById('galaxyCanvas');
+        const gCtx = galaxyCanvas.getContext('2d');
+        let stars = [];
+
+        function resizeGalaxy() {
+            galaxyCanvas.width = window.innerWidth;
+            galaxyCanvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const numStars = window.innerWidth < 600 ? 40 : 90; // Light count so it stays minimal
+            for (let i = 0; i < numStars; i++) {
+                stars.push({
+                    x: Math.random() * galaxyCanvas.width,
+                    y: Math.random() * galaxyCanvas.height,
+                    radius: Math.random() * 0.9 + 0.2,
+                    alpha: Math.random(),
+                    speed: Math.random() * 0.02 + 0.005
+                });
+            }
+        }
+
+        function drawGalaxy() {
+            gCtx.clearRect(0, 0, galaxyCanvas.width, galaxyCanvas.height);
+            
+            // Draw soft purple/pink cosmic nebula glow in the center
+            const gradient = gCtx.createRadialGradient(
+                galaxyCanvas.width / 2, galaxyCanvas.height / 2, 10,
+                galaxyCanvas.width / 2, galaxyCanvas.height / 2, Math.max(galaxyCanvas.width, galaxyCanvas.height) * 0.4
+            );
+            gradient.addColorStop(0, 'rgba(40, 10, 45, 0.3)');
+            gradient.addColorStop(0.5, 'rgba(15, 5, 25, 0.15)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            gCtx.fillStyle = gradient;
+            gCtx.fillRect(0, 0, galaxyCanvas.width, galaxyCanvas.height);
+
+            // Draw twinkling stars
+            for (let i = 0; i < stars.length; i++) {
+                let s = stars[i];
+                s.alpha += s.speed;
+                if (s.alpha > 1 || s.alpha < 0) s.speed = -s.speed; // Smooth fade in/out
+
+                gCtx.fillStyle = `rgba(255, 255, 255, ${Math.abs(s.alpha)})`;
+                gCtx.beginPath();
+                gCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                gCtx.fill();
+            }
+            requestAnimationFrame(drawGalaxy);
+        }
+
+
+        // --- SLEEK TEXT HEART ENGINE ---
+        const heartCanvas = document.getElementById('heartCanvas');
+        const hCtx = heartCanvas.getContext('2d');
+        const textStr = "I love you";
+        let drawingProgress = 0;
+
+        function resizeHeart() {
+            heartCanvas.width = window.innerWidth;
+            heartCanvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', () => {
+            resizeGalaxy();
+            resizeHeart();
+        });
+        
+        resizeGalaxy();
+        resizeHeart();
+        drawGalaxy();
+
+        function getHeartPoint(angle) {
+            const x = 16 * Math.pow(Math.sin(angle), 3);
+            const y = -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle));
+            return { x, y };
+        }
+
+        function drawHeart() {
+            hCtx.clearRect(0, 0, heartCanvas.width, heartCanvas.height);
+
+            const centerX = heartCanvas.width / 2;
+            const centerY = heartCanvas.height / 2 - 20;
+            const scale = Math.min(heartCanvas.width, heartCanvas.height) * 0.024;
+
+            // Crisp font styling
+            hCtx.font = '13px Arial, sans-serif'; 
+            hCtx.fillStyle = '#ff4a76';
+            hCtx.textAlign = 'center';
+            hCtx.textBaseline = 'middle';
+            
+            // Soft pink-red glow
+            hCtx.shadowColor = '#ff1a53';
+            hCtx.shadowBlur = 8;
+
+            const steps = 120; 
+            const maxVisibleSteps = Math.floor(steps * drawingProgress);
+
+            for (let i = 0; i < maxVisibleSteps; i++) {
+                const angle = (i / steps) * Math.PI * 2;
+                const pt = getHeartPoint(angle);
+
+                const posX = centerX + pt.x * scale;
+                const posY = centerY + pt.y * scale;
+
+                if (i % 2 === 0) {
+                    hCtx.fillText(textStr, posX, posY);
+                }
+            }
+
+            drawingProgress += 0.006;
+            if (drawingProgress > 1.2) {
+                drawingProgress = 0; 
+            }
+
+            requestAnimationFrame(drawHeart);
+        }
+
+        drawHeart();
+
+        // Audio and Overlay Control
+        document.body.addEventListener('click', () => {
+            const audio = document.getElementById('trend-audio');
+            if(audio) {
+                audio.volume = 0.5;
+                audio.play().catch(e => console.log("Audio unlocked"));
+            }
+            const overlay = document.querySelector('.interaction-overlay');
+            if(overlay) overlay.remove();
+        }, { once: true });
+    </script>
+</body>
+</html>
